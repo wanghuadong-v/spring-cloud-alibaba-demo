@@ -1,0 +1,26 @@
+# bootstrap.yml 优先于 application.yml 加载
+# 用于在应用启动时先连接Nacos配置中心，获取配置后再启动应用
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    nacos:
+      # 配置中心 - 就像公司的公告栏，集中管理所有配置
+      config:
+        server-addr: 127.0.0.1:8848
+        file-extension: yaml
+        namespace: public
+        group: DEFAULT_GROUP
+        # 共享配置 - 所有服务都能用的公共配置
+        shared-configs:
+          - data-id: common-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true
+      # 服务发现 - 注册到Nacos，让其他服务能找到网关
+      discovery:
+        server-addr: 127.0.0.1:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        # 注册时使用IP地址而不是主机名
+        ip: 127.0.0.1

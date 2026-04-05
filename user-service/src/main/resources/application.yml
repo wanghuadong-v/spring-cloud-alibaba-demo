@@ -1,0 +1,108 @@
+server:
+  port: 8081  # 用户服务端口号
+
+spring:
+  application:
+    name: user-service  # 服务名，注册到Nacos的名字，其他服务通过这个名字找到它
+  config:
+    import:
+      - optional:nacos:user-service.yaml  # 导入Nacos配置，optional表示配置不存在也能启动
+      - optional:nacos:common-config.yaml # 导入公共配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848  # Nacos注册中心地址
+        namespace: public
+        group: DEFAULT_GROUP
+        # 心跳检测配置
+        heart-beat-interval: 5000      # 心跳间隔（毫秒）
+        heart-beat-timeout: 15000      # 心跳超时（毫秒）
+      config:
+        server-addr: 127.0.0.1:8848  # Nacos配置中心地址
+        file-extension: yaml         # 配置文件格式
+        namespace: public
+        group: DEFAULT_GROUP
+        # 共享配置 - 所有服务共享的公共配置
+        shared-configs:
+          - data-id: common-config.yaml
+            group: DEFAULT_GROUP
+            refresh: true  # 开启自动刷新
+  
+  # MySQL 数据库配置
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/spring_cloud_demo_user?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  # ============================================================
+  # Redis 缓存配置
+  # 
+  # 说明：使用 Redis 作为缓存中间件，加速热点数据访问
+  # 场景：
+  #   1. 缓存用户信息，减少数据库查询
+  #   2. 分布式会话存储
+  #   3. 接口限流计数
+  # ============================================================
+  data:
+    redis:
+      host: 127.0.0.1          # Redis 服务器地址
+      port: 6379               # Redis 服务器端口
+      password:                # Redis 密码（如果没有设置留空）
+      database: 0              # 使用的数据库索引（0-15）
+      timeout: 60000           # 连接超时时间（毫秒）
+      # 连接池配置（使用 Lettuce，Spring Boot 2.x 默认客户端）
+      lettuce:
+        pool:
+          max-active: 8        # 最大活跃连接数
+          max-idle: 8          # 最大空闲连接数
+          min-idle: 0          # 最小空闲连接数
+          max-wait: -1ms       # 最大等待时间（-1表示不限制）
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL
+  global-config:
+    db-config:
+      id-type: auto  # 自增ID
+      logic-delete-field: deleted  # 逻辑删除字段
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+# 日志配置
+logging:
+  level:
+    com.alibaba.nacos: INFO
+    org.example.user: DEBUG
+
+# Actuator 健康检查
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
+
+# ============================================================
+# Seata 分布式事务配置
+# 
+# 说明：虽然 user-service 目前只提供查询接口，
+# 但配置 Seata 可以让它参与到全局事务中（如果将来有写操作）
+# ============================================================
+seata:
+  enabled: true
+  application-id: user-service
+  tx-service-group: default_tx_group
+  service:
+    vgroup-mapping:
+      default_tx_group: default
+  registry:
+    type: nacos
+    nacos:
+      server-addr: 127.0.0.1:8848
+      namespace: public
+      group: SEATA_GROUP
+      application: seata-server

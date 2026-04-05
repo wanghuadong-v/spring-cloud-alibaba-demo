@@ -1,0 +1,93 @@
+server:
+  port: 8083  # 账户服务端口
+
+spring:
+  application:
+    name: account-service
+  config:
+    import:
+      - optional:nacos:account-service.yaml
+      - optional:nacos:common-config.yaml
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: 127.0.0.1:8848
+        file-extension: yaml
+        namespace: public
+        group: DEFAULT_GROUP
+        import-check:
+          enabled: false
+    
+    # Seata 分布式事务配置
+    # 作用：告诉 Seata 客户端，TC（事务协调者）服务器在哪里
+    # 类比：Seata 是"仲裁机构"，TC 是仲裁机构的总部
+    alibaba:
+      seata:
+        tx-service-group: default_tx_group  # 事务分组名称
+  
+  # MySQL 数据库配置（账户服务专属数据库）
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/spring_cloud_demo_account?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  # ============================================================
+  # Redis 缓存配置
+  # ============================================================
+  data:
+    redis:
+      host: 127.0.0.1
+      port: 6379
+      password:
+      database: 2
+      timeout: 60000
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL，便于学习
+  global-config:
+    db-config:
+      id-type: auto
+
+# Seata 详细配置
+seata:
+  enabled: true
+  application-id: account-service
+  tx-service-group: default_tx_group  # 要与上方 alibaba.seata.tx-service-group 一致
+  service:
+    vgroup-mapping:
+      default_tx_group: default  # 映射到 Seata Server 的集群名
+  registry:
+    type: nacos  # 通过 Nacos 发现 Seata Server
+    nacos:
+      server-addr: 127.0.0.1:8848
+      namespace: public
+      group: SEATA_GROUP
+      application: seata-server  # Seata Server 在 Nacos 中注册的服务名
+
+# Actuator 健康检查
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  level:
+    org.example.account: DEBUG
+    io.seata: INFO

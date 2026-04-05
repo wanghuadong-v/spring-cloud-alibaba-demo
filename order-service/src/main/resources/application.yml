@@ -1,0 +1,150 @@
+server:
+  port: 8082  # 订单服务端口号
+
+spring:
+  application:
+    name: order-service  # 服务名，注册到Nacos
+  config:
+    import:
+      - optional:nacos:order-service.yaml  # 导入Nacos配置
+      - optional:nacos:common-config.yaml  # 导入公共配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: 127.0.0.1:8848
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: 127.0.0.1:8848
+        file-extension: yaml
+        namespace: public
+        group: DEFAULT_GROUP
+        import-check:
+          enabled: false  # 禁用配置导入检查
+    
+    # OpenFeign 配置
+    openfeign:
+      client:
+        config:
+          default:  # 默认配置，对所有Feign客户端生效
+            connectTimeout: 5000    # 连接超时时间（毫秒）
+            readTimeout: 10000      # 读取超时时间（毫秒）
+            loggerLevel: FULL       # 日志级别：NONE/BASIC/HEADERS/FULL
+      
+      # 启用压缩（可选）
+      compression:
+        request:
+          enabled: true
+        response:
+          enabled: true
+      
+      # 断路器配置（与降级配合使用）
+      circuitbreaker:
+        enabled: true
+    
+    # ============================================================
+    # Seata 分布式事务配置
+    # 说明：告诉 Seata 客户端使用哪个事务分组
+    # ============================================================
+    alibaba:
+      seata:
+        tx-service-group: default_tx_group  # 事务分组名称
+  
+  # MySQL 数据库配置
+  datasource:
+    url: jdbc:mysql://127.0.0.1:3306/spring_cloud_demo_order?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  # ============================================================
+  # Redis 缓存配置
+  # 
+  # 说明：使用 Redis 作为缓存中间件
+  # 场景：
+  #   1. 缓存订单信息，加速查询
+  #   2. 缓存用户调用结果
+  #   3. 接口限流、分布式锁
+  # ============================================================
+  data:
+    redis:
+      host: 127.0.0.1          # Redis 服务器地址
+      port: 6379               # Redis 服务器端口
+      password:                # Redis 密码
+      database: 1              # 使用的数据库索引（与 user-service 区分，使用 db1）
+      timeout: 60000           # 连接超时时间（毫秒）
+      lettuce:
+        pool:
+          max-active: 8        # 最大活跃连接数
+          max-idle: 8          # 最大空闲连接数
+          min-idle: 0          # 最小空闲连接数
+          max-wait: -1ms       # 最大等待时间
+
+  # ============================================================
+  # RabbitMQ 消息队列配置
+  #
+  # 说明：使用 RabbitMQ 实现订单延迟队列
+  # 场景：订单超时自动取消
+  # ============================================================
+  rabbitmq:
+    host: 127.0.0.1          # RabbitMQ 服务器地址
+    port: 5672               # RabbitMQ 服务端口（注意：不是管理界面端口15672）
+    username: guest          # 默认用户名
+    password: guest          # 默认密码
+    virtual-host: /          # 虚拟主机，默认/
+    listener:
+      simple:
+        acknowledge-mode: auto   # 消息确认模式：auto-自动确认，manual-手动确认
+        concurrency: 5           # 并发消费者数量
+        max-concurrency: 10      # 最大并发消费者数量
+        retry:
+          enabled: true          # 开启消费重试
+          max-attempts: 3        # 最大重试次数
+          initial-interval: 1000 # 初始重试间隔（毫秒）
+
+# MyBatis-Plus 配置
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # 打印SQL
+  global-config:
+    db-config:
+      id-type: auto  # 自增ID
+
+# ============================================================
+# Seata 详细配置
+# 
+# 核心概念说明：
+# - tx-service-group: 事务分组名，按应用维度划分
+# - vgroup-mapping: 将事务分组映射到 Seata Server 集群
+# - registry: 服务发现，让客户端找到 Seata Server
+# ============================================================
+seata:
+  enabled: true
+  application-id: order-service      # 应用标识
+  tx-service-group: default_tx_group # 事务分组，需要与 Seata Server 配置对应
+  service:
+    vgroup-mapping:
+      default_tx_group: default      # 映射到 Seata Server 的集群名
+  registry:
+    type: nacos                      # 通过 Nacos 发现 Seata Server
+    nacos:
+      server-addr: 127.0.0.1:8848
+      namespace: public
+      group: SEATA_GROUP
+      application: seata-server      # Seata Server 注册到 Nacos 的服务名
+
+# 日志配置
+logging:
+  level:
+    org.example.order.feign: DEBUG   # 开启Feign接口的日志
+    io.seata: INFO                   # Seata 日志级别
+
+# 健康检查
+management:
+  endpoints:
+    web:
+      exposure:
+        include: '*'
+  endpoint:
+    health:
+      show-details: always

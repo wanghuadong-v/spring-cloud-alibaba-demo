@@ -1,0 +1,26 @@
+# Nacos 配置中心 - 公共配置
+# 所有服务共享的配置
+# 需要在 Nacos 控制台创建 data-id 为 common-config.yaml 的配置
+
+# 应用信息
+app:
+  name: "Spring Cloud Alibaba Demo"
+  version: "1.0.0"
+  author: "AI Assistant"
+
+# 日志配置
+logging:
+  level:
+    root: INFO
+    org.springframework.web: DEBUG
+
+# 公共常量
+constants:
+  date-format: "yyyy-MM-dd HH:mm:ss"
+  timezone: "Asia/Shanghai"
+  
+# 系统配置
+system:
+  debug-mode: false
+  maintenance-mode: false
+  max-upload-size: 10MB

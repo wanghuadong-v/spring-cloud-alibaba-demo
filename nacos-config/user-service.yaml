@@ -1,0 +1,20 @@
+# Nacos 配置中心 - 用户服务配置
+# 需要在 Nacos 控制台创建 data-id 为 user-service.yaml 的配置
+
+# 服务自定义配置
+user:
+  service:
+    name: "用户服务-生产环境"
+    version: "2.0.0"
+    description: "提供用户信息管理服务"
+  
+  # 业务配置
+  default:
+    avatar: "https://default-avatar.com/default.png"
+    max-query-limit: 100
+  
+  # 功能开关
+  feature:
+    enable-sms: true
+    enable-email: true
+    enable-cache: true

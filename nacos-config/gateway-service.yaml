@@ -1,0 +1,30 @@
+# Nacos 配置中心 - 网关服务配置
+# 需要在 Nacos 控制台创建 data-id 为 gateway-service.yaml 的配置
+
+# 网关配置
+gateway:
+  # 限流配置
+  rate-limiter:
+    enabled: true
+    default-rate: 1000     # 默认每秒1000个请求
+    burst-capacity: 2000   # 突发容量
+  
+  # 路由配置（可以从配置中心动态加载）
+  routes:
+    - id: user-service-route
+      uri: lb://user-service
+      predicates:
+        - Path=/api/user/**
+      filters:
+        - StripPrefix=2
+        - name: Retry
+          args:
+            retries: 3
+            statuses: BAD_GATEWAY
+    
+    - id: order-service-route
+      uri: lb://order-service
+      predicates:
+        - Path=/api/order/**
+      filters:
+        - StripPrefix=2

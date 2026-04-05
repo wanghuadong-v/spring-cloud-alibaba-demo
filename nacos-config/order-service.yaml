@@ -1,0 +1,19 @@
+# Nacos 配置中心 - 订单服务配置
+# 需要在 Nacos 控制台创建 data-id 为 order-service.yaml 的配置
+
+# 订单服务配置
+order:
+  service:
+    name: "订单服务-生产环境"
+    version: "2.0.0"
+  
+  # 订单相关配置
+  config:
+    timeout-minutes: 30           # 订单超时时间（分钟）
+    auto-cancel-enable: true      # 是否自动取消超时订单
+    max-amount-per-order: 100000  # 单笔订单最大金额
+  
+  # 功能开关
+  feature:
+    enable-inventory-check: true  # 是否检查库存
+    enable-coupon: true           # 是否启用优惠券
